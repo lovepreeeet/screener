@@ -15,6 +15,8 @@ public partial class MainWindow : Window
     private readonly PairingManager _pairing;
     private readonly SessionAuthenticator _auth;
     private readonly LanSignalingServer _server;
+    private QrPairingPayload? _currentPayload;
+    private string _currentBrowserUrl = "";
 
     public MainWindow()
     {
@@ -60,10 +62,23 @@ public partial class MainWindow : Window
 
     private void GenerateQr()
     {
-        var payload = _pairing.CreateQrSession(_server.GetLanWssUrls());
-        var json = _pairing.SerializeQrPayload(payload);
+        _currentPayload = _pairing.CreateQrSession(_server.GetLanWssUrls());
+        var lanBase = _server.GetLanBrowserUrls().FirstOrDefault(u => !u.Contains("192.168.56."))
+            ?? _server.GetLanBrowserUrls().FirstOrDefault()
+            ?? $"https://127.0.0.1:{_server.Port}/";
+        _currentBrowserUrl = $"{lanBase}#pair={Uri.EscapeDataString(_currentPayload.Token)}&pcId={Uri.EscapeDataString(_currentPayload.PcId)}";
+        BrowserUrlText.Text = lanBase;
+        RenderActiveQr();
+        QrExpiryText.Text = $"Single-use token · expires {DateTimeOffset.FromUnixTimeMilliseconds(_currentPayload.Exp).ToLocalTime():HH:mm:ss}";
+    }
+
+    private void RenderActiveQr()
+    {
+        if (_currentPayload is null) return;
+        bool browserMode = BrowserQrRadio?.IsChecked == true;
+        var qrText = browserMode ? _currentBrowserUrl : _pairing.SerializeQrPayload(_currentPayload);
         using var gen = new QRCodeGenerator();
-        using var data = gen.CreateQrCode(json, QRCodeGenerator.ECCLevel.M);
+        using var data = gen.CreateQrCode(qrText, QRCodeGenerator.ECCLevel.M);
         using var png = new PngByteQRCode(data);
         var bytes = png.GetGraphic(8);
         using var ms = new MemoryStream(bytes);
@@ -73,7 +88,17 @@ public partial class MainWindow : Window
         bmp.StreamSource = ms;
         bmp.EndInit();
         QrImage.Source = bmp;
-        QrExpiryText.Text = $"Single-use token · expires {DateTimeOffset.FromUnixTimeMilliseconds(payload.Exp).ToLocalTime():HH:mm:ss}";
+    }
+
+    private void QrMode_Changed(object sender, RoutedEventArgs e) => RenderActiveQr();
+
+    private void CopyBrowserUrlBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(_currentBrowserUrl))
+        {
+            Clipboard.SetText(_currentBrowserUrl);
+            LogText.Text = "Copied Safari/Browser pairing link to clipboard.";
+        }
     }
 
     private void RefreshLists()

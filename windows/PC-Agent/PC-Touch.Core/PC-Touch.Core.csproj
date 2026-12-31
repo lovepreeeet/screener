@@ -13,4 +13,8 @@
     <ProjectReference Include="..\..\InputController\PC-Touch.Input.csproj" />
     <ProjectReference Include="..\..\VirtualDisplay\PC-Touch.VirtualDisplay.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="WebViewer\index.html" />
+    <EmbeddedResource Include="WebViewer\manifest.json" />
+  </ItemGroup>
 </Project>

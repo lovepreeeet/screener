@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PC-Touch" />
+  <meta name="theme-color" content="#11141a" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>PC-Touch — Web Remote Touchscreen</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #0b0e14; color: #eef2f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden; touch-action: none; user-select: none;
+    }
+    .screen { position: fixed; inset: 0; display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+    #home {
+      padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)) 20px;
+      overflow-y: auto; gap: 14px; max-width: 520px; margin: 0 auto; width: 100%; touch-action: pan-y; user-select: text;
+    }
+    h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+    .sub { color: #94a3b8; font-size: 13px; margin-top: 2px; }
+    .card {
+      background: #151b26; border: 1px solid #243044; border-radius: 14px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .banner {
+      background: #12263a; border: 1px solid #1d4e75; color: #7dd3fc;
+      border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.4;
+    }
+    .banner.err { background: #35181b; border-color: #7f1d1d; color: #fca5a5; }
+    label { font-size: 12px; color: #94a3b8; }
+    input[type="text"], textarea {
+      width: 100%; background: #0d121a; color: #eef2f6; border: 1px solid #2a374f;
+      border-radius: 10px; padding: 10px 12px; font-size: 14px; user-select: text;
+    }
+    button {
+      border: 0; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 600;
+      background: #0284c7; color: #fff; cursor: pointer;
+    }
+    button.secondary { background: #263246; color: #e2e8f0; }
+    button.danger { background: #b91c1c; color: #fff; }
+    button:active { opacity: 0.82; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+    #mirror { background: #000; align-items: center; justify-content: center; }
+    #videoWrap {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; transform-origin: center center;
+    }
+    #remoteVideo {
+      width: 100%; height: 100%; object-fit: contain; pointer-events: none; background: #000;
+    }
+    #touchLayer { position: fixed; inset: 0; touch-action: none; z-index: 5; }
+    #toolbar {
+      position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; gap: 4px; align-items: center;
+      background: rgba(17, 20, 26, 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    #toolbar button {
+      background: transparent; color: #eef2f6; padding: 6px 9px; font-size: 12px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    #toolbar button.accent { color: #38bdf8; }
+    #toolbar button.warn { color: #facc15; }
+    #toolbar button.red { color: #f87171; }
+    #statusPill {
+      position: fixed; left: 10px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 20;
+      background: rgba(0,0,0,0.62); color: #cbd5e1; padding: 4px 9px; border-radius: 8px; font-size: 11px;
+      pointer-events: none;
+    }
+    #kbdSheet {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      background: #151b26; border-top: 1px solid #2b3a54; padding: 14px 14px max(14px, env(safe-area-inset-bottom)) 14px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .hint { font-size: 12px; color: #94a3b8; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <!-- HOME / PAIRING -->
+  <div id="home" class="screen">
+    <div>
+      <h1>PC-Touch</h1>
+      <div class="sub">Zero-Install Safari / Browser Remote Touchscreen (WebRTC)</div>
+    </div>
+
+    <div id="banner" class="banner hidden"></div>
+
+    <div id="pairedCard" class="card hidden">
+      <div style="font-weight:600" id="pairedName">Windows PC</div>
+      <div class="hint" id="pairedMeta">Paired and encrypted with ECDSA P-256 + DTLS-SRTP.</div>
+      <div class="row">
+        <button id="connectBtn">Connect</button>
+        <button id="unpairBtn" class="secondary">Forget</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:600">Pair with this PC</div>
+      <div class="hint">Open PC-Touch on Windows, scan the <b>Browser QR</b> with your iPhone Camera, or paste the one-time pairing token below. You'll confirm the 6-digit code on Windows.</div>
+      <label for="tokenInput">One-time pairing token</label>
+      <input id="tokenInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Paste token or open link from PC-Touch" />
+      <label for="deviceNameInput">This device name</label>
+      <input id="deviceNameInput" type="text" placeholder="My iPhone (Safari)" />
+      <button id="pairBtn">Request Pairing</button>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:600">Tip: Full-Screen App Mode</div>
+      <div class="hint">In iPhone Safari, tap <b>Share → Add to Home Screen</b> to launch PC-Touch full-screen with no 7-day expiry and no sideloading.</div>
+    </div>
+  </div>
+
+  <!-- MIRROR / CONTROL -->
+  <div id="mirror" class="screen hidden">
+    <div id="videoWrap">
+      <video id="remoteVideo" autoplay playsinline muted></video>
+    </div>
+    <div id="touchLayer"></div>
+
+    <div id="toolbar">
+      <button id="tbToggle" class="accent">Hide</button>
+      <span id="tbTools" class="row" style="gap:2px">
+        <button id="tbMode">Touch</button>
+        <button id="tbKeys">Keys</button>
+        <button id="tbEsc">Esc</button>
+        <button id="tbWin">Win</button>
+        <button id="tbZoom" class="warn hidden">1x</button>
+        <button id="tbDisc" class="red">Disconnect</button>
+      </span>
+    </div>
+
+    <div id="statusPill">Connecting...</div>
+
+    <div id="kbdSheet" class="hidden">
+      <div class="row" style="gap:6px">
+        <input id="kbdText" type="text" placeholder="Type text to send to Windows..." autocomplete="off" />
+        <button id="kbdSend" style="flex:0 0 auto">Send</button>
+      </div>
+      <div class="row">
+        <button class="secondary" id="kbdBksp">Bksp</button>
+        <button class="secondary" id="kbdEnter">Enter</button>
+        <button class="secondary" id="kbdTab">Tab</button>
+        <button class="secondary" id="kbdClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const STORE_KEY = "pctouch_web_trust_v1";
+  const $ = (id) => document.getElementById(id);
+  const wsUrl = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws";
+  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  let pcInfo = { pcId: "", pcName: "Windows PC" };
+  let ws = null, rtc = null, inputDc = null, ctrlDc = null;
+  let sessionId = null, lastNonceC = "", pairingMode = false;
+  let mouseMode = false, zoom = 1, panX = 0, panY = 0;
+  let streamW = 1920, streamH = 1080;
+
+  function showBanner(msg, isErr = false) {
+    const b = $("banner");
+    b.textContent = msg;
+    b.className = "banner" + (isErr ? " err" : "");
+  }
+  function clearBanner() { $("banner").className = "banner hidden"; }
+
+  function loadTrust() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch { return null; }
+  }
+  function saveTrust(t) { localStorage.setItem(STORE_KEY, JSON.stringify(t)); }
+
+  function b64(buf) {
+    const bytes = new Uint8Array(buf);
+    let s = "";
+    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s);
+  }
+  function b64Url(bytes) {
+    return b64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function fromB64(str) {
+    const bin = atob(str);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+  function randomNonce() {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    return b64Url(bytes);
+  }
+
+  async function ensureKeyPair(trust) {
+    if (trust?.privJwk && trust?.pubSpki) {
+      const priv = await crypto.subtle.importKey("jwk", trust.privJwk, { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+      return { priv, pubSpki: trust.pubSpki };
+    }
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const privJwk = await crypto.subtle.exportKey("jwk", kp.privateKey);
+    const pubSpki = b64(await crypto.subtle.exportKey("spki", kp.publicKey));
+    return { priv: kp.privateKey, pubSpki, privJwk };
+  }
+
+  function sendWs(type, payload) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ v: 1, type, id: Math.random().toString(36).slice(2, 12), ts: Date.now(), payload }));
+  }
+
+  function sendInput(buf) {
+    if (inputDc && inputDc.readyState === "open") inputDc.send(buf);
+  }
+  function sendControl(type, payload) {
+    if (ctrlDc && ctrlDc.readyState === "open") {
+      ctrlDc.send(JSON.stringify({ v: 1, type, id: Math.random().toString(36).slice(2, 12), ts: Date.now(), payload }));
+    }
+  }
+
+  // Binary input codec (matches shared/protocol/datachannel-v1.md)
+  const encAbs = (flags, btn, nx, ny) => {
+    const b = new ArrayBuffer(16), v = new DataView(b);
+    v.setUint8(0, 1); v.setUint8(1, 0x01); v.setUint16(2, flags, true); v.setUint8(4, btn);
+    v.setFloat32(8, Math.max(0, Math.min(1, nx)), true);
+    v.setFloat32(12, Math.max(0, Math.min(1, ny)), true);
+    return b;
+  };
+  const encRel = (dx, dy) => {
+    const b = new ArrayBuffer(12), v = new DataView(b);
+    v.setUint8(0, 1); v.setUint8(1, 0x02);
+    v.setFloat32(4, Math.max(-2000, Math.min(2000, dx)), true);
+    v.setFloat32(8, Math.max(-2000, Math.min(2000, dy)), true);
+    return b;
+  };
+  const encBtn = (btn, action) => {
+    const b = new ArrayBuffer(8), v = new DataView(b);
+    v.setUint8(0, 1); v.setUint8(1, 0x03); v.setUint8(4, btn); v.setUint8(5, action);
+    return b;
+  };
+  const encWheel = (dx, dy) => {
+    const b = new ArrayBuffer(12), v = new DataView(b);
+    v.setUint8(0, 1); v.setUint8(1, 0x04);
+    v.setFloat32(4, Math.max(-1200, Math.min(1200, dx)), true);
+    v.setFloat32(8, Math.max(-1200, Math.min(1200, dy)), true);
+    return b;
+  };
+  const encScan = (sc, ext, down) => {
+    const b = new ArrayBuffer(8), v = new DataView(b);
+    v.setUint8(0, 1); v.setUint8(1, 0x05); v.setUint16(2, ext ? 1 : 0, true);
+    v.setUint16(4, sc, true); v.setUint8(6, down ? 1 : 0);
+    return b;
+  };
+  const encUnicode = (text) => {
+    const utf8 = new TextEncoder().encode(text);
+    if (!utf8.length || utf8.length > 256) return null;
+    const b = new ArrayBuffer(6 + utf8.length), v = new DataView(b);
+    v.setUint8(0, 1); v.setUint8(1, 0x06); v.setUint16(4, utf8.length, true);
+    new Uint8Array(b, 6).set(utf8);
+    return b;
+  };
+  const encReleaseAll = () => new Uint8Array([1, 0x07, 0, 0]).buffer;
+
+  function mapTouch(x, y) {
+    const rect = $("touchLayer").getBoundingClientRect();
+    const vw = rect.width, vh = rect.height;
+    const fit = Math.min(vw / streamW, vh / streamH);
+    const iw = streamW * fit, ih = streamH * fit;
+    const ox = (vw - iw) / 2, oy = (vh - ih) / 2;
+    const cx = vw / 2, cy = vh / 2;
+    const ux = (x - cx - panX) / zoom + cx;
+    const uy = (y - cy - panY) / zoom + cy;
+    const nx = (ux - ox) / iw, ny = (uy - oy) / ih;
+    return { inside: nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1, nx, ny };
+  }
+
+  function applyZoomPan() {
+    $("videoWrap").style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    $("tbZoom").classList.toggle("hidden", zoom <= 1.05);
+  }
+
+  function refreshHome() {
+    const t = loadTrust();
+    if (t?.pairedDeviceId) {
+      $("pairedCard").classList.remove("hidden");
+      $("pairedName").textContent = t.pcName || "Windows PC";
+    } else {
+      $("pairedCard").classList.add("hidden");
+    }
+  }
+
+  function setScreen(streaming) {
+    $("home").classList.toggle("hidden", streaming);
+    $("mirror").classList.toggle("hidden", !streaming);
+  }
+
+  async function initHealth() {
+    try {
+      const r = await fetch("/health");
+      const j = await r.json();
+      if (j.pcId) pcInfo.pcId = j.pcId;
+      if (j.pcName) pcInfo.pcName = j.pcName;
+    } catch {}
+    const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+    const tok = hash.get("pair");
+    if (tok) $("tokenInput").value = tok;
+    if (hash.get("pcId")) pcInfo.pcId = hash.get("pcId");
+    $("deviceNameInput").value = isIos ? "iPhone (Safari)" : "Browser Client";
+    refreshHome();
+  }
+
+  function closeSession(reason) {
+    try { if (inputDc) sendInput(encReleaseAll()); } catch {}
+    try { inputDc?.close(); } catch {}
+    try { ctrlDc?.close(); } catch {}
+    try { rtc?.close(); } catch {}
+    try { ws?.close(); } catch {}
+    inputDc = ctrlDc = rtc = ws = null;
+    sessionId = null; zoom = 1; panX = 0; panY = 0; applyZoomPan();
+    setScreen(false);
+    if (reason) showBanner(reason);
+  }
+
+  function openWs(onOpen) {
+    if (ws) ws.close();
+    ws = new WebSocket(wsUrl);
+    ws.onopen = onOpen;
+    ws.onerror = () => showBanner("WebSocket failed — accept the local HTTPS certificate in Safari first.", true);
+    ws.onclose = () => {
+      if (!pairingMode && !$("mirror").classList.contains("hidden")) {
+        closeSession("Connection closed.");
+      }
+    };
+    ws.onmessage = async (ev) => {
+      const msg = JSON.parse(ev.data);
+      const p = msg.payload || {};
+      if (msg.type === "pair_confirm") {
+        pairingMode = false;
+        if (p.accepted) {
+          const t = loadTrust() || {};
+          t.pairedDeviceId = p.pairedDeviceId;
+          t.pcId = p.pcId;
+          t.pcName = p.pcName || "Windows PC";
+          t.pcPubKey = p.pcPubKey;
+          saveTrust(t);
+          refreshHome();
+          showBanner(`Paired with ${t.pcName}! (Code ${p.sas || ""}) Tap Connect.`);
+        } else {
+          showBanner(`Pairing declined: ${p.reason || "rejected"}`, true);
+        }
+        ws?.close();
+      } else if (msg.type === "auth_challenge") {
+        const t = loadTrust();
+        const pcPub = await crypto.subtle.importKey("spki", fromB64(t.pcPubKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+        const canonPc = new TextEncoder().encode(`pctouch-auth-pc-v1|${p.sessionId}|${t.pcId}|${t.pairedDeviceId}|${lastNonceC}|${p.nonceS}`);
+        const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pcPub, fromB64(p.sigPC), canonPc);
+        if (!ok) { closeSession("PC signature verification failed!"); return; }
+
+        sessionId = p.sessionId;
+        const kp = await ensureKeyPair(t);
+        const canonMob = new TextEncoder().encode(`pctouch-auth-mobile-v1|${sessionId}|${t.pcId}|${t.pairedDeviceId}|${p.nonceS}|${lastNonceC}`);
+        const sigMob = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, kp.priv, canonMob);
+        sendWs("auth_response", { sessionId, sigMobile: b64(sigMob) });
+        $("statusPill").textContent = "Negotiating video...";
+      } else if (msg.type === "offer") {
+        await handleOffer(p.sdp);
+      } else if (msg.type === "ice_candidate" && rtc && p.candidate) {
+        try { await rtc.addIceCandidate({ candidate: p.candidate, sdpMid: p.sdpMid, sdpMLineIndex: p.sdpMLineIndex ?? 0 }); } catch {}
+      } else if (msg.type === "session_terminate") {
+        closeSession(`Session ended: ${p.reason || "terminated"}`);
+      } else if (msg.type === "error") {
+        showBanner(`${p.code}: ${p.message}`, true);
+        if (p.fatal) closeSession(`${p.code}: ${p.message}`);
+      }
+    };
+  }
+
+  async function handleOffer(sdp) {
+    if (rtc) rtc.close();
+    rtc = new RTCPeerConnection({ iceServers: [] });
+    const video = $("remoteVideo");
+    rtc.ontrack = (ev) => {
+      video.srcObject = ev.streams[0] || new MediaStream([ev.track]);
+      video.play().catch(() => {});
+      setScreen(true);
+      $("statusPill").textContent = `${pcInfo.pcName || "PC"} · Live`;
+    };
+    video.onloadedmetadata = () => {
+      if (video.videoWidth > 0) { streamW = video.videoWidth; streamH = video.videoHeight; }
+    };
+    rtc.ondatachannel = (ev) => {
+      if (ev.channel.label === "input") inputDc = ev.channel;
+      if (ev.channel.label === "control") ctrlDc = ev.channel;
+    };
+    rtc.onicecandidate = (ev) => {
+      if (ev.candidate && sessionId) {
+        sendWs("ice_candidate", {
+          sessionId, candidate: ev.candidate.candidate,
+          sdpMid: ev.candidate.sdpMid, sdpMLineIndex: ev.candidate.sdpMLineIndex ?? 0
+        });
+      }
+    };
+    rtc.onconnectionstatechange = () => {
+      $("statusPill").textContent = `${pcInfo.pcName || "PC"} · ${rtc?.connectionState || ""}`;
+      if (rtc && ["failed", "closed"].includes(rtc.connectionState)) closeSession("Stream disconnected.");
+    };
+    await rtc.setRemoteDescription({ type: "offer", sdp });
+    const answer = await rtc.createAnswer();
+    await rtc.setLocalDescription(answer);
+    sendWs("answer", { sessionId, sdp: answer.sdp });
+    setScreen(true);
+  }
+
+  $("pairBtn").onclick = async () => {
+    clearBanner();
+    const token = $("tokenInput").value.trim();
+    if (!token) return showBanner("Enter the pairing token from PC-Touch on Windows.", true);
+    const kp = await ensureKeyPair(loadTrust());
+    const t = loadTrust() || {};
+    if (kp.privJwk) { t.privJwk = kp.privJwk; t.pubSpki = kp.pubSpki; saveTrust(t); }
+    pairingMode = true;
+    showBanner("Request sent — click Yes on Windows to confirm the 6-digit code.");
+    openWs(() => {
+      sendWs("hello", { role: "mobile", clientName: $("deviceNameInput").value.trim() || "Web Client", platform: isIos ? "ios" : "android", appVersion: "0.7.0", capabilities: ["mode_a", "h264"] });
+      sendWs("pair_request", {
+        pcId: pcInfo.pcId, token,
+        deviceName: $("deviceNameInput").value.trim() || "Browser Client",
+        platform: isIos ? "ios" : "android",
+        mobilePubKey: kp.pubSpki, keyAlg: "ECDSA_P256", nonceC: randomNonce()
+      });
+    });
+  };
+
+  $("connectBtn").onclick = () => {
+    const t = loadTrust();
+    if (!t?.pairedDeviceId) return;
+    clearBanner();
+    pairingMode = false;
+    lastNonceC = randomNonce();
+    pcInfo.pcName = t.pcName || "Windows PC";
+    openWs(() => {
+      sendWs("auth_hello", { pairedDeviceId: t.pairedDeviceId, pcId: t.pcId, nonceC: lastNonceC, requestedMode: "mirror" });
+    });
+  };
+
+  $("unpairBtn").onclick = () => { localStorage.removeItem(STORE_KEY); refreshHome(); showBanner("Device forgotten."); };
+
+  // Toolbar controls
+  let tbOpen = true;
+  $("tbToggle").onclick = () => {
+    tbOpen = !tbOpen;
+    $("tbTools").classList.toggle("hidden", !tbOpen);
+    $("tbToggle").textContent = tbOpen ? "Hide" : "Tools";
+  };
+  $("tbMode").onclick = () => { mouseMode = !mouseMode; $("tbMode").textContent = mouseMode ? "Mouse" : "Touch"; };
+  $("tbKeys").onclick = () => { $("kbdSheet").classList.remove("hidden"); $("kbdText").focus(); };
+  $("kbdClose").onclick = () => $("kbdSheet").classList.add("hidden");
+  $("kbdSend").onclick = () => { const b = encUnicode($("kbdText").value); if (b) sendInput(b); $("kbdText").value = ""; };
+  $("kbdBksp").onclick = () => { sendInput(encScan(0x0E, false, true)); sendInput(encScan(0x0E, false, false)); };
+  $("kbdEnter").onclick = () => { sendInput(encScan(0x1C, false, true)); sendInput(encScan(0x1C, false, false)); };
+  $("kbdTab").onclick = () => { sendInput(encScan(0x0F, false, true)); sendInput(encScan(0x0F, false, false)); };
+  $("tbEsc").onclick = () => { sendInput(encScan(0x01, false, true)); sendInput(encScan(0x01, false, false)); };
+  $("tbWin").onclick = () => { sendInput(encScan(0x5B, true, true)); sendInput(encScan(0x5B, true, false)); };
+  $("tbZoom").onclick = () => { zoom = 1; panX = 0; panY = 0; applyZoomPan(); };
+  $("tbDisc").onclick = () => { sendWs("session_terminate", { sessionId, reason: "user_disconnect" }); closeSession(); };
+
+  // Hardware keyboard forwarding
+  window.addEventListener("keydown", (e) => {
+    if ($("mirror").classList.contains("hidden") || document.activeElement === $("kbdText")) return;
+    const map = { Enter: [0x1C,0], Backspace: [0x0E,0], Tab: [0x0F,0], Escape: [0x01,0], ArrowUp: [0x48,1], ArrowDown: [0x50,1], ArrowLeft: [0x4B,1], ArrowRight: [0x4D,1], Delete: [0x53,1] };
+    if (map[e.key]) { sendInput(encScan(map[e.key][0], !!map[e.key][1], true)); e.preventDefault(); }
+    else if (e.key.length === 1) { const b = encUnicode(e.key); if (b) sendInput(b); }
+  });
+  window.addEventListener("keyup", (e) => {
+    const map = { Enter: [0x1C,0], Backspace: [0x0E,0], Tab: [0x0F,0], Escape: [0x01,0], ArrowUp: [0x48,1], ArrowDown: [0x50,1], ArrowLeft: [0x4B,1], ArrowRight: [0x4D,1], Delete: [0x53,1] };
+    if (map[e.key]) sendInput(encScan(map[e.key][0], !!map[e.key][1], false));
+  });
+
+  // Pause/resume on backgrounding (saves CPU & battery)
+  document.addEventListener("visibilitychange", () => {
+    if ($("mirror").classList.contains("hidden")) return;
+    if (document.hidden) { sendInput(encReleaseAll()); sendControl("stream_pause", { paused: true }); }
+    else { sendControl("stream_pause", { paused: false }); sendControl("request_keyframe", {}); }
+  });
+
+  // Multi-touch gesture controller
+  const tl = $("touchLayer");
+  let downX = 0, downY = 0, lastX = 0, lastY = 0, dragging = false, lpTimer = null, lpFired = false;
+  let lastTapT = 0, lastTapX = 0, lastTapY = 0, multi = false, lastDist = 0, lastMidX = 0, lastMidY = 0;
+
+  tl.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      downX = lastX = t.clientX; downY = lastY = t.clientY;
+      dragging = false; lpFired = false; multi = false;
+      clearTimeout(lpTimer);
+      lpTimer = setTimeout(() => {
+        if (!dragging && !multi) {
+          lpFired = true;
+          if (!mouseMode) {
+            const p = mapTouch(downX, downY);
+            if (!p.inside) return;
+            sendInput(encAbs(1, 0, p.nx, p.ny));
+          }
+          sendInput(encBtn(2, 2)); // Right click
+        }
+      }, 450);
+    } else if (e.touches.length >= 2) {
+      clearTimeout(lpTimer);
+      if (dragging) { sendInput(encReleaseAll()); dragging = false; }
+      multi = true;
+      const a = e.touches[0], b = e.touches[1];
+      lastDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      lastMidX = (a.clientX + b.clientX) / 2;
+      lastMidY = (a.clientY + b.clientY) / 2;
+    }
+  }, { passive: false });
+
+  tl.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    if (multi && e.touches.length >= 2) {
+      const a = e.touches[0], b = e.touches[1];
+      const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      const midX = (a.clientX + b.clientX) / 2, midY = (a.clientY + b.clientY) / 2;
+      const dMidX = midX - lastMidX, dMidY = midY - lastMidY;
+      if (Math.abs(dist - lastDist) > 8 && lastDist > 1) {
+        zoom = Math.max(1, Math.min(4, zoom * (dist / lastDist)));
+        if (zoom <= 1.02) { panX = 0; panY = 0; }
+        applyZoomPan();
+      } else if (zoom > 1.05) {
+        panX += dMidX; panY += dMidY; applyZoomPan();
+      } else {
+        sendInput(encWheel(-dMidX * 1.5, dMidY * 2.5));
+      }
+      lastDist = dist; lastMidX = midX; lastMidY = midY;
+      return;
+    }
+    if (lpFired || multi || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (!dragging && Math.hypot(t.clientX - downX, t.clientY - downY) > 10) {
+      dragging = true; clearTimeout(lpTimer);
+      if (!mouseMode) {
+        const p = mapTouch(downX, downY);
+        if (p.inside) sendInput(encAbs(2, 1, p.nx, p.ny));
+      }
+    }
+    if (dragging) {
+      if (!mouseMode) {
+        const p = mapTouch(t.clientX, t.clientY);
+        if (p.inside) sendInput(encAbs(1, 1, p.nx, p.ny));
+      } else {
+        sendInput(encRel((t.clientX - lastX) * 1.35, (t.clientY - lastY) * 1.35));
+      }
+    }
+    lastX = t.clientX; lastY = t.clientY;
+  }, { passive: false });
+
+  tl.addEventListener("touchend", (e) => {
+    e.preventDefault();
+    clearTimeout(lpTimer);
+    if (multi) { if (e.touches.length === 0) multi = false; return; }
+    if (lpFired) return;
+    const t = e.changedTouches[0];
+    if (dragging) {
+      if (!mouseMode) {
+        const p = mapTouch(t.clientX, t.clientY);
+        if (p.inside) sendInput(encAbs(4, 1, p.nx, p.ny));
+        else sendInput(encBtn(1, 0));
+      }
+      dragging = false;
+      return;
+    }
+    const now = Date.now();
+    const isDbl = (now - lastTapT) < 300 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 40;
+    lastTapT = now; lastTapX = t.clientX; lastTapY = t.clientY;
+    if (!mouseMode) {
+      const p = mapTouch(t.clientX, t.clientY);
+      if (!p.inside) return;
+      sendInput(encAbs(1, 0, p.nx, p.ny));
+    }
+    sendInput(encBtn(1, isDbl ? 3 : 2));
+  }, { passive: false });
+
+  tl.addEventListener("touchcancel", () => {
+    clearTimeout(lpTimer); dragging = false; multi = false; sendInput(encReleaseAll());
+  });
+
+  // Also allow desktop mouse testing in browser
+  tl.addEventListener("mousedown", (e) => {
+    const p = mapTouch(e.clientX, e.clientY);
+    if (!p.inside) return;
+    sendInput(encAbs(2, e.button === 2 ? 2 : 1, p.nx, p.ny));
+  });
+  tl.addEventListener("mouseup", (e) => {
+    const p = mapTouch(e.clientX, e.clientY);
+    if (p.inside) sendInput(encAbs(4, e.button === 2 ? 2 : 1, p.nx, p.ny));
+  });
+  tl.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  initHealth();
+})();
+</script>
+</body>
+</html>

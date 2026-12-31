@@ -1,0 +1,10 @@
+{
+  "name": "PC-Touch",
+  "short_name": "PC-Touch",
+  "description": "Lightweight PC Remote Touchscreen (Safari / Browser WebRTC Client)",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0b0e14",
+  "theme_color": "#11141a"
+}

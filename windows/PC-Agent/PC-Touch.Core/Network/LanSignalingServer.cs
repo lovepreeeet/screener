@@ -79,7 +79,9 @@ public sealed class LanSignalingServer : IAsyncDisposable
 
         _app = builder.Build();
         _app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
-        _app.MapGet("/health", () => Results.Ok(new { status = "ok", pcId = _trustStore.PcId, v = 1 }));
+        _app.MapGet("/health", () => Results.Ok(new { status = "ok", pcId = _trustStore.PcId, pcName = _trustStore.PcName, v = 1 }));
+        _app.MapGet("/", () => Results.Content(LoadEmbeddedText("PCTouch.Core.WebViewer.index.html"), "text/html; charset=utf-8"));
+        _app.MapGet("/manifest.json", () => Results.Content(LoadEmbeddedText("PCTouch.Core.WebViewer.manifest.json"), "application/manifest+json; charset=utf-8"));
         _app.Map("/ws", HandleWebSocketAsync);
 
         await _app.StartAsync(ct);
@@ -98,6 +100,18 @@ public sealed class LanSignalingServer : IAsyncDisposable
 
     public IEnumerable<string> GetLanWssUrls() =>
         LanDiscoveryService.GetLanIpAddresses().Select(ip => $"wss://{ip}:{_port}/ws");
+
+    public IEnumerable<string> GetLanBrowserUrls() =>
+        LanDiscoveryService.GetLanIpAddresses().Select(ip => $"https://{ip}:{_port}/");
+
+    private static string LoadEmbeddedText(string resourceName)
+    {
+        var asm = typeof(LanSignalingServer).Assembly;
+        using var stream = asm.GetManifestResourceStream(resourceName)
+            ?? throw new FileNotFoundException($"Embedded resource missing: {resourceName}");
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
 
     public async Task TerminateSessionAsync(string sessionId, string reason = "owner_terminated")
     {
