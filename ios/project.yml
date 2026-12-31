@@ -8,7 +8,17 @@ options:
 packages:
   WebRTC:
     url: https://github.com/stasel/WebRTC.git
-    from: 132.0.0
+    from: 159.0.0
+
+schemes:
+  PCTouch:
+    build:
+      targets:
+        PCTouch: all
+        PCTouchTests: [test]
+    test:
+      targets:
+        - PCTouchTests
 
 targets:
   PCTouch:
