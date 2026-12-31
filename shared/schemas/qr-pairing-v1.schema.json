@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pctouch.local/schemas/qr-pairing-v1.schema.json",
+  "title": "PC-Touch QR Pairing Payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "pcId", "pcName", "lanUrls", "remoteUrl", "certFp", "token", "exp"],
+  "properties": {
+    "v": { "type": "integer", "const": 1 },
+    "pcId": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "pcName": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "lanUrls": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^wss://" }
+    },
+    "remoteUrl": {
+      "type": ["string", "null"],
+      "pattern": "^wss://"
+    },
+    "certFp": {
+      "type": "string",
+      "pattern": "^SHA256:([0-9A-Fa-f]{64}|([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2})$"
+    },
+    "token": { "type": "string", "minLength": 32, "maxLength": 128 },
+    "exp": { "type": "integer", "minimum": 0 }
+  }
+}

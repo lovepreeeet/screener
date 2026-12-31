@@ -1,0 +1,44 @@
+name: PCTouch
+options:
+  bundleIdPrefix: com.pctouch
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+
+packages:
+  WebRTC:
+    url: https://github.com/stasel/WebRTC.git
+    from: 132.0.0
+
+targets:
+  PCTouch:
+    type: application
+    platform: iOS
+    sources:
+      - path: app
+      - path: native
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pctouch.client
+        MARKETING_VERSION: "0.6.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_BITCODE: false
+        INFOPLIST_FILE: app/Info.plist
+    dependencies:
+      - package: WebRTC
+        product: WebRTC
+
+  PCTouchTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: tests
+    dependencies:
+      - target: PCTouch
+    settings:
+      base:
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: true

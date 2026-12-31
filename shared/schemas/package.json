@@ -1,0 +1,10 @@
+{
+  "name": "pctouch-shared-schemas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PC-Touch v1 JSON Schemas, binary input codec reference, and coordinate mapping test vectors (zero external dependencies).",
+  "scripts": {
+    "test": "node --test test/validate.test.js"
+  }
+}

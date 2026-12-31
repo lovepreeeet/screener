@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "mobileToNormalized": [
+    {
+      "name": "exact_match_center",
+      "input": { "viewW": 1920, "viewH": 1080, "streamW": 1920, "streamH": 1080, "zoom": 1, "panX": 0, "panY": 0, "touchX": 960, "touchY": 540 },
+      "expected": { "inside": true, "nx": 0.5, "ny": 0.5 }
+    },
+    {
+      "name": "letterbox_20_9_portrait_top_bar_ignored",
+      "input": { "viewW": 1080, "viewH": 2400, "streamW": 1920, "streamH": 1080, "zoom": 1, "panX": 0, "panY": 0, "touchX": 540, "touchY": 200 },
+      "expected": { "inside": false }
+    },
+    {
+      "name": "letterbox_20_9_portrait_center_hit",
+      "input": { "viewW": 1080, "viewH": 2400, "streamW": 1920, "streamH": 1080, "zoom": 1, "panX": 0, "panY": 0, "touchX": 540, "touchY": 1200 },
+      "expected": { "inside": true, "nx": 0.5, "ny": 0.5 }
+    },
+    {
+      "name": "pillarbox_20_9_landscape_left_edge_of_image",
+      "input": { "viewW": 2400, "viewH": 1080, "streamW": 1920, "streamH": 1080, "zoom": 1, "panX": 0, "panY": 0, "touchX": 240, "touchY": 540 },
+      "expected": { "inside": true, "nx": 0.0, "ny": 0.5 }
+    },
+    {
+      "name": "pillarbox_20_9_landscape_left_bar_ignored",
+      "input": { "viewW": 2400, "viewH": 1080, "streamW": 1920, "streamH": 1080, "zoom": 1, "panX": 0, "panY": 0, "touchX": 100, "touchY": 540 },
+      "expected": { "inside": false }
+    },
+    {
+      "name": "zoomed_2x_no_pan_offset_right",
+      "input": { "viewW": 1920, "viewH": 1080, "streamW": 1920, "streamH": 1080, "zoom": 2, "panX": 0, "panY": 0, "touchX": 1440, "touchY": 540 },
+      "expected": { "inside": true, "nx": 0.625, "ny": 0.5 }
+    },
+    {
+      "name": "zoomed_2x_with_pan",
+      "input": { "viewW": 1920, "viewH": 1080, "streamW": 1920, "streamH": 1080, "zoom": 2, "panX": 480, "panY": -270, "touchX": 1440, "touchY": 270 },
+      "expected": { "inside": true, "nx": 0.5, "ny": 0.5 }
+    }
+  ],
+  "normalizedToVirtualDesk": [
+    {
+      "name": "single_1080p_top_left",
+      "input": { "nx": 0, "ny": 0, "monX": 0, "monY": 0, "monW": 1920, "monH": 1080, "deskX": 0, "deskY": 0, "deskW": 1920, "deskH": 1080 },
+      "expected": { "absX": 0, "absY": 0 }
+    },
+    {
+      "name": "single_1080p_bottom_right",
+      "input": { "nx": 1, "ny": 1, "monX": 0, "monY": 0, "monW": 1920, "monH": 1080, "deskX": 0, "deskY": 0, "deskW": 1920, "deskH": 1080 },
+      "expected": { "absX": 65535, "absY": 65535 }
+    },
+    {
+      "name": "dual_monitor_right_extended_origin",
+      "input": { "nx": 0, "ny": 0, "monX": 1920, "monY": 0, "monW": 1920, "monH": 1080, "deskX": 0, "deskY": 0, "deskW": 3840, "deskH": 1080 },
+      "expected": { "absX": 32776, "absY": 0 }
+    },
+    {
+      "name": "dual_monitor_left_negative_x_origin",
+      "input": { "nx": 0, "ny": 0, "monX": -1920, "monY": 0, "monW": 1920, "monH": 1080, "deskX": -1920, "deskY": 0, "deskW": 3840, "deskH": 1080 },
+      "expected": { "absX": 0, "absY": 0 }
+    },
+    {
+      "name": "dual_monitor_left_negative_x_right_edge",
+      "input": { "nx": 1, "ny": 1, "monX": -1920, "monY": 0, "monW": 1920, "monH": 1080, "deskX": -1920, "deskY": 0, "deskW": 3840, "deskH": 1080 },
+      "expected": { "absX": 32759, "absY": 65535 }
+    }
+  ]
+}

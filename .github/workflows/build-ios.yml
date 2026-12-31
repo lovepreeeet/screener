@@ -1,0 +1,65 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - "ios/**"
+      - ".github/workflows/build-ios.yml"
+
+jobs:
+  build-unsigned-ipa:
+    name: Build Unsigned IPA (Sideloadly / AltStore / SideStore)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Run Unit Tests (Simulator)
+        working-directory: ios
+        run: |
+          xcodebuild test \
+            -project PCTouch.xcodeproj \
+            -scheme PCTouch \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build Unsigned Release App for iOS Device
+        working-directory: ios
+        run: |
+          xcodebuild build \
+            -project PCTouch.xcodeproj \
+            -scheme PCTouch \
+            -sdk iphoneos \
+            -configuration Release \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            SYMROOT="$PWD/builds/derived"
+
+      - name: Package Payload into PC-Touch-unsigned.ipa
+        working-directory: ios
+        run: |
+          rm -rf Payload PC-Touch-unsigned.ipa
+          mkdir -p Payload
+          APP_PATH=$(find builds/derived/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          test -n "$APP_PATH"
+          cp -R "$APP_PATH" Payload/
+          zip -r PC-Touch-unsigned.ipa Payload
+          rm -rf Payload
+          shasum -a 256 PC-Touch-unsigned.ipa
+
+      - name: Upload Unsigned IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PC-Touch-unsigned-ipa
+          path: ios/PC-Touch-unsigned.ipa

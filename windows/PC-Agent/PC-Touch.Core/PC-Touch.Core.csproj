@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PCTouch.Core</RootNamespace>
+    <AssemblyName>PC-Touch.Core</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\Authentication\PC-Touch.Auth.csproj" />
+    <ProjectReference Include="..\..\InputController\PC-Touch.Input.csproj" />
+    <ProjectReference Include="..\..\VirtualDisplay\PC-Touch.VirtualDisplay.csproj" />
+  </ItemGroup>
+</Project>

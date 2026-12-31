@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pctouch.local/schemas/signaling-v1.schema.json",
+  "title": "PC-Touch Signaling Message v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "type", "id", "ts", "payload"],
+  "properties": {
+    "v": { "type": "integer", "const": 1 },
+    "type": {
+      "type": "string",
+      "enum": [
+        "hello",
+        "pair_request",
+        "pair_confirm",
+        "auth_hello",
+        "auth_challenge",
+        "auth_response",
+        "offer",
+        "answer",
+        "ice_candidate",
+        "session_terminate",
+        "error"
+      ]
+    },
+    "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "ts": { "type": "integer", "minimum": 0 },
+    "payload": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "hello" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "clientName", "platform", "appVersion", "capabilities"],
+            "properties": {
+              "role": { "type": "string", "enum": ["pc", "mobile"] },
+              "clientName": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "platform": { "type": "string", "enum": ["windows", "android", "ios"] },
+              "appVersion": { "type": "string", "minLength": 1, "maxLength": 32 },
+              "deviceId": { "type": "string", "maxLength": 64 },
+              "capabilities": { "type": "array", "items": { "type": "string", "maxLength": 32 } }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "pair_request" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pcId", "token", "deviceName", "platform", "mobilePubKey", "keyAlg", "nonceC"],
+            "properties": {
+              "pcId": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "token": { "type": "string", "minLength": 32, "maxLength": 128 },
+              "deviceName": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "platform": { "type": "string", "enum": ["android", "ios"] },
+              "mobilePubKey": { "type": "string", "minLength": 32, "maxLength": 512 },
+              "keyAlg": { "type": "string", "enum": ["Ed25519", "ECDSA_P256"] },
+              "nonceC": { "type": "string", "minLength": 22, "maxLength": 128 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "pair_confirm" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["accepted", "pcId"],
+            "properties": {
+              "accepted": { "type": "boolean" },
+              "pairedDeviceId": { "type": ["string", "null"], "maxLength": 64 },
+              "pcId": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "pcName": { "type": ["string", "null"], "maxLength": 64 },
+              "pcPubKey": { "type": ["string", "null"], "maxLength": 512 },
+              "keyAlg": { "type": ["string", "null"], "enum": ["Ed25519", "ECDSA_P256", null] },
+              "sas": { "type": ["string", "null"], "pattern": "^[0-9]{6}$" },
+              "reason": { "type": ["string", "null"], "maxLength": 64 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "auth_hello" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pairedDeviceId", "pcId", "nonceC", "requestedMode"],
+            "properties": {
+              "pairedDeviceId": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "pcId": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "nonceC": { "type": "string", "minLength": 22, "maxLength": 128 },
+              "requestedMode": { "type": "string", "enum": ["mirror", "extend"] }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "auth_challenge" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sessionId", "nonceS", "sigPC", "iceServers"],
+            "properties": {
+              "sessionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "nonceS": { "type": "string", "minLength": 22, "maxLength": 128 },
+              "sigPC": { "type": "string", "minLength": 32, "maxLength": 512 },
+              "iceServers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["urls"],
+                  "properties": {
+                    "urls": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+                    "username": { "type": "string" },
+                    "credential": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "auth_response" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sessionId", "sigMobile"],
+            "properties": {
+              "sessionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "sigMobile": { "type": "string", "minLength": 32, "maxLength": 512 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "enum": ["offer", "answer"] } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sessionId", "sdp"],
+            "properties": {
+              "sessionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "sdp": { "type": "string", "minLength": 1, "maxLength": 65536 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "ice_candidate" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sessionId", "candidate", "sdpMid", "sdpMLineIndex"],
+            "properties": {
+              "sessionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "candidate": { "type": "string" },
+              "sdpMid": { "type": ["string", "null"] },
+              "sdpMLineIndex": { "type": ["integer", "null"], "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "session_terminate" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sessionId", "reason"],
+            "properties": {
+              "sessionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "user_disconnect",
+                  "owner_terminated",
+                  "device_revoked",
+                  "auth_failed",
+                  "timeout",
+                  "shutdown"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "error" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "message", "fatal"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "UNSUPPORTED_VERSION",
+                  "INVALID_MESSAGE",
+                  "PAIR_TOKEN_INVALID",
+                  "PAIR_TOKEN_EXPIRED",
+                  "DEVICE_REVOKED",
+                  "AUTH_FAILED",
+                  "RATE_LIMITED",
+                  "PC_OFFLINE",
+                  "REMOTE_DISABLED",
+                  "INTERNAL_ERROR"
+                ]
+              },
+              "message": { "type": "string", "maxLength": 256 },
+              "fatal": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

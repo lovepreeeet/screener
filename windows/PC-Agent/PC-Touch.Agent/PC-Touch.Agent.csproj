@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PCTouch.Agent</RootNamespace>
+    <AssemblyName>PC-Touch.Agent</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PC-Touch.Core\PC-Touch.Core.csproj" />
+    <ProjectReference Include="..\..\Authentication\PC-Touch.Auth.csproj" />
+    <ProjectReference Include="..\..\InputController\PC-Touch.Input.csproj" />
+  </ItemGroup>
+</Project>
