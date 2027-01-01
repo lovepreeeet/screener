@@ -201,11 +201,18 @@ public sealed class Phase2Tests
             // Replay auth_response must fail
             Assert.False(auth.VerifyMobileResponse(session, sigMobile));
 
-            // Revoked device rejected on next session
+            // Revoked device rejected on next session, then restored via UnrevokeDevice
             Assert.True(store.RevokeDevice(paired.PairedDeviceId));
             var (okAfterRevoke, err, _, _) = auth.BeginChallenge(paired.PairedDeviceId, store.PcId, nonceC, "mirror");
             Assert.False(okAfterRevoke);
             Assert.Equal("DEVICE_REVOKED", err);
+
+            Assert.True(store.UnrevokeDevice(paired.PairedDeviceId));
+            var (okAfterUnrevoke, _, _, _) = auth.BeginChallenge(paired.PairedDeviceId, store.PcId, nonceC, "mirror");
+            Assert.True(okAfterUnrevoke);
+
+            Assert.True(store.RemoveDevice(paired.PairedDeviceId));
+            Assert.Null(store.FindActiveDevice(paired.PairedDeviceId));
 
             // 6-digit PIN pairing works once and is consumed immediately
             qr = pairing.CreateQrSession(["wss://127.0.0.1:41952/ws"]);

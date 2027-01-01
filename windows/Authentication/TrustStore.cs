@@ -171,6 +171,29 @@ public sealed class TrustStore
         }
     }
 
+    public bool UnrevokeDevice(string pairedDeviceId)
+    {
+        lock (_lock)
+        {
+            var dev = _data.PairedDevices.FirstOrDefault(d => d.PairedDeviceId == pairedDeviceId);
+            if (dev is null) return false;
+            dev.Revoked = false;
+            SaveUnsafe();
+            return true;
+        }
+    }
+
+    public bool RemoveDevice(string pairedDeviceId)
+    {
+        lock (_lock)
+        {
+            int removed = _data.PairedDevices.RemoveAll(d => d.PairedDeviceId == pairedDeviceId);
+            if (removed == 0) return false;
+            SaveUnsafe();
+            return true;
+        }
+    }
+
     private TrustStoreData LoadOrInitialize()
     {
         if (File.Exists(_filePath))

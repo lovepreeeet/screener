@@ -133,6 +133,30 @@ public partial class MainWindow : Window
         if (PairedDevicesList.SelectedItem is ListBoxItem item && item.Tag is string did)
         {
             await _server.RevokeDeviceAsync(did);
+            LogText.Text = "Device revoked (use Unrevoke anytime to restore access).";
+            RefreshLists();
+        }
+    }
+
+    private void UnrevokeBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (PairedDevicesList.SelectedItem is ListBoxItem item && item.Tag is string did)
+        {
+            if (_trustStore.UnrevokeDevice(did))
+            {
+                LogText.Text = "Device restored — you can tap Connect on your phone again.";
+            }
+            RefreshLists();
+        }
+    }
+
+    private async void RemoveBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (PairedDevicesList.SelectedItem is ListBoxItem item && item.Tag is string did)
+        {
+            await _server.RevokeDeviceAsync(did);
+            _trustStore.RemoveDevice(did);
+            LogText.Text = "Device removed from paired list.";
             RefreshLists();
         }
     }

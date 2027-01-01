@@ -45,7 +45,7 @@ public sealed class LanSignalingServer : IAsyncDisposable
 
     public int Port => _port;
     public VirtualDisplayManager VirtualDisplay => _virtualDisplay;
-    public StreamConfig CurrentConfig { get; set; } = new(1920, 1080, 30, 6000);
+    public StreamConfig CurrentConfig { get; set; } = new(1920, 1080, 60, 8000);
     public IReadOnlyCollection<ActiveSessionInfo> ActiveSessions =>
         _sessions.Values.Where(s => s.IsAuthorized)
             .Select(s => new ActiveSessionInfo(s.SessionId, s.PairedDeviceId, s.DeviceName, s.CreatedAtUtc))

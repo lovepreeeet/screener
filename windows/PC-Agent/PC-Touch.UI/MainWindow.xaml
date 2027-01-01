@@ -64,7 +64,11 @@
                     <StackPanel>
                         <TextBlock Text="Paired Devices" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
                         <ListBox x:Name="PairedDevicesList" Height="110" Background="#0F131A" Foreground="#EEF2F6" BorderThickness="0"/>
-                        <Button x:Name="RevokeBtn" Content="Revoke Selected Device" Margin="0,8,0,0" Padding="8,5" Click="RevokeBtn_Click"/>
+                        <UniformGrid Columns="3" Margin="0,8,0,0">
+                            <Button x:Name="RevokeBtn" Content="Revoke" Margin="0,0,4,0" Padding="6,5" Click="RevokeBtn_Click"/>
+                            <Button x:Name="UnrevokeBtn" Content="Unrevoke" Margin="2,0,2,0" Padding="6,5" Click="UnrevokeBtn_Click"/>
+                            <Button x:Name="RemoveBtn" Content="Remove" Margin="4,0,0,0" Padding="6,5" Click="RemoveBtn_Click"/>
+                        </UniformGrid>
                     </StackPanel>
                 </Border>
 
@@ -80,7 +84,7 @@
                                 <ComboBoxItem Content="2560x1440"/>
                             </ComboBox>
                             <TextBlock Text="FPS:" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <ComboBox x:Name="FpsCombo" Width="64" SelectedIndex="1" SelectionChanged="StreamSetting_Changed">
+                            <ComboBox x:Name="FpsCombo" Width="64" SelectedIndex="2" SelectionChanged="StreamSetting_Changed">
                                 <ComboBoxItem Content="15"/>
                                 <ComboBoxItem Content="30"/>
                                 <ComboBoxItem Content="60"/>

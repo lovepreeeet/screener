@@ -25,7 +25,7 @@ public sealed class ProtocolEnvelope
     }
 }
 
-public sealed record StreamConfig(int Width = 1920, int Height = 1080, int Fps = 30, int MaxBitrateKbps = 6000);
+public sealed record StreamConfig(int Width = 1920, int Height = 1080, int Fps = 60, int MaxBitrateKbps = 8000);
 
 public sealed record MonitorDescriptor(
     [property: JsonPropertyName("id")] string Id,
