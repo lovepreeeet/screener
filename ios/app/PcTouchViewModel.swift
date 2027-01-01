@@ -9,6 +9,8 @@ final class PcTouchViewModel: ObservableObject {
     }
 
     @Published var pairedPcs: [PairedPc] = []
+    @Published var discoveredPcs: [DiscoveredPc] = []
+    @Published var isDiscovering = false
     @Published var isStreaming = false
     @Published var activePcName = ""
     @Published var statusText = "Ready"
@@ -26,6 +28,19 @@ final class PcTouchViewModel: ObservableObject {
         webrtc.onConnectionState = { [weak self] st in
             DispatchQueue.main.async { self?.statusText = "ICE: \(st)" }
         }
+    }
+
+    func discoverLan() {
+        isDiscovering = true
+        LanDiscoveryClient.discover { [weak self] pcs in
+            self?.discoveredPcs = pcs
+            self?.isDiscovering = false
+        }
+    }
+
+    func pairWithPin(pc: DiscoveredPc, pin: String) {
+        bannerText = "Pairing with \(pc.pcName) — approve on Windows PC"
+        signaling.pairWithPin(pc: pc, pin: pin)
     }
 
     func pairWithQrJson(_ json: String) {

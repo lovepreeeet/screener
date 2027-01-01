@@ -1,3 +1,3 @@
 7ae5167386ac417364703da5ab593a6b7c50edcf5d9d2641dad714cc74df2f0a  android/PC-Touch-debug.apk
 6a57638356d8d1ac974511a15303d9a89a9e8e0931676dbcd5c204f3e7bf7685  android/PC-Touch-release-unsigned.apk
-31ee011ac0c0adad7c0bb72c69c709477f00d58d1ff267ff999b2d6c51d4a236  windows/PC-Touch-Setup-x64.exe
+ea2748bc84e527189d2f8b8cbf11b3dcb5e61b4a2e96b5b6f4371fcbc61ec242  windows/PC-Touch-Setup-x64.exe

@@ -68,6 +68,7 @@ public partial class MainWindow : Window
             ?? $"https://127.0.0.1:{_server.Port}/";
         _currentBrowserUrl = $"{lanBase}#pair={Uri.EscapeDataString(_currentPayload.Token)}&pcId={Uri.EscapeDataString(_currentPayload.PcId)}";
         BrowserUrlText.Text = lanBase;
+        PairingPinText.Text = $"PIN: {_pairing.ActivePin ?? "------"}";
         RenderActiveQr();
         QrExpiryText.Text = $"Single-use token · expires {DateTimeOffset.FromUnixTimeMilliseconds(_currentPayload.Exp).ToLocalTime():HH:mm:ss}";
     }

@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PC-Touch — Remote Touchscreen Agent"
-        Height="660" Width="760"
-        MinHeight="560" MinWidth="680"
+        Height="700" Width="760"
+        MinHeight="600" MinWidth="680"
         Background="#11141A" Foreground="#EEF2F6">
     <Grid Margin="18">
         <Grid.RowDefinitions>
@@ -41,6 +41,9 @@
                         <Image x:Name="QrImage" Width="210" Height="210" Stretch="Uniform"/>
                     </Border>
                     <TextBlock x:Name="QrExpiryText" Text="Single-use token · expires in 120s" FontSize="11" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                    <Border Background="#0F131A" CornerRadius="8" Padding="10,6" Margin="0,0,0,6">
+                        <TextBlock x:Name="PairingPinText" Text="PIN: ------" FontSize="18" FontWeight="Bold" FontFamily="Consolas" Foreground="#38BDF8" HorizontalAlignment="Center"/>
+                    </Border>
                     <TextBlock x:Name="BrowserUrlText" Text="" FontSize="10" Foreground="#7DD3FC" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" Margin="0,0,0,8"/>
                     <Button x:Name="RefreshQrBtn" Content="Generate New QR" Padding="10,6" Margin="0,0,0,6" Click="RefreshQrBtn_Click"/>
                     <Button x:Name="CopyBrowserUrlBtn" Content="Copy Safari / Browser Link" Padding="10,6" Click="CopyBrowserUrlBtn_Click"/>

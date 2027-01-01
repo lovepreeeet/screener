@@ -206,6 +206,16 @@ public sealed class Phase2Tests
             var (okAfterRevoke, err, _, _) = auth.BeginChallenge(paired.PairedDeviceId, store.PcId, nonceC, "mirror");
             Assert.False(okAfterRevoke);
             Assert.Equal("DEVICE_REVOKED", err);
+
+            // 6-digit PIN pairing works once and is consumed immediately
+            qr = pairing.CreateQrSession(["wss://127.0.0.1:41952/ws"]);
+            Assert.NotNull(pairing.ActivePin);
+            Assert.Equal(6, pairing.ActivePin!.Length);
+            var (pinSt, pinPending) = pairing.ValidatePairRequest(pairing.ActivePin, "iPhone", "ios", mobilePub, "ECDSA_P256", nonceC);
+            Assert.Equal(PairValidationStatus.Ok, pinSt);
+            Assert.NotNull(pinPending);
+            Assert.Equal(PairValidationStatus.TokenInvalid,
+                pairing.ValidatePairRequest(pairing.ActivePin, "iPhone", "ios", mobilePub, "ECDSA_P256", nonceC).Status);
         }
         finally
         {

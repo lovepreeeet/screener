@@ -2,8 +2,11 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var vm: PcTouchViewModel
+    @State private var showQrScanner = false
     @State private var showQrPaste = false
     @State private var qrText = ""
+    @State private var pinTargetPc: DiscoveredPc?
+    @State private var pinText = ""
     @State private var showKeyboard = false
     @State private var typedText = ""
     @State private var showToolbar = true
@@ -29,14 +32,18 @@ struct ContentView: View {
                         .cornerRadius(10)
                 }
 
-                Button("Pair via QR Payload JSON") { showQrPaste = true }
-                    .buttonStyle(.borderedProminent)
-                    .frame(maxWidth: .infinity)
+                HStack(spacing: 10) {
+                    Button("Scan PC QR") { showQrScanner = true }
+                        .buttonStyle(.borderedProminent)
+                        .frame(maxWidth: .infinity)
+                    Button("Scan Wi-Fi") { vm.discoverLan() }
+                        .buttonStyle(.bordered)
+                }
 
                 List {
                     Section("Paired PCs") {
                         if vm.pairedPcs.isEmpty {
-                            Text("No paired PCs yet. Open PC-Touch on Windows to generate a QR code.")
+                            Text("No paired PCs yet. Scan the QR code on Windows or tap a PC found on Wi-Fi below.")
                                 .foregroundColor(.secondary)
                         } else {
                             ForEach(vm.pairedPcs) { pc in
@@ -55,10 +62,84 @@ struct ContentView: View {
                             }
                         }
                     }
+
+                    Section(vm.isDiscovering ? "Found on Wi-Fi (Scanning...)" : "Found on Wi-Fi") {
+                        if vm.discoveredPcs.isEmpty {
+                            Text("Tap Scan Wi-Fi while on the same network as your PC.")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        } else {
+                            ForEach(vm.discoveredPcs) { pc in
+                                HStack {
+                                    VStack(alignment: .leading) {
+                                        Text(pc.pcName).font(.headline)
+                                        Text(pc.lanUrls.first ?? "").font(.caption).foregroundColor(.secondary)
+                                    }
+                                    Spacer()
+                                    Button("Pair PIN") {
+                                        pinText = ""
+                                        pinTargetPc = pc
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                }
+                            }
+                        }
+                    }
+
+                    Section {
+                        Button("Advanced: Paste QR Payload JSON") { showQrPaste = true }
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                    }
                 }
             }
             .padding()
             .navigationTitle("PC-Touch")
+            .onAppear { vm.discoverLan() }
+            .fullScreenCover(isPresented: $showQrScanner) {
+                QrScannerView(
+                    onCodeScanned: { code in
+                        showQrScanner = false
+                        // Support both native App QR JSON and iPhone Safari QR URL (#pair=<token>&pcId=...)
+                        if code.trimmingCharacters(in: .whitespaces).hasPrefix("{") {
+                            vm.pairWithQrJson(code)
+                        } else if let url = URL(string: code), let frag = url.fragment {
+                            let comps = URLComponents(string: "https://x?" + frag)
+                            if let pin = comps?.queryItems?.first(where: { $0.name == "pair" })?.value {
+                                vm.discoverLan()
+                                vm.bannerText = "Scanned browser link — tap Pair PIN on your PC below with token/PIN."
+                                qrText = pin
+                            }
+                        } else {
+                            vm.pairWithQrJson(code)
+                        }
+                    },
+                    onCancel: { showQrScanner = false }
+                )
+                .ignoresSafeArea()
+            }
+            .sheet(item: $pinTargetPc) { pc in
+                VStack(spacing: 14) {
+                    Text("Enter 6-Digit PIN").font(.headline)
+                    Text("Enter the PIN shown inside PC-Touch on \(pc.pcName).").font(.footnote).foregroundColor(.secondary)
+                    TextField("123456", text: $pinText)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.center)
+                        .font(.title2.monospacedDigit())
+                        .textFieldStyle(.roundedBorder)
+                    HStack {
+                        Button("Cancel") { pinTargetPc = nil }
+                        Spacer()
+                        Button("Pair") {
+                            vm.pairWithPin(pc: pc, pin: pinText)
+                            pinTargetPc = nil
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(pinText.trimmingCharacters(in: .whitespaces).count < 6)
+                    }
+                }
+                .padding()
+            }
             .sheet(isPresented: $showQrPaste) {
                 VStack(spacing: 12) {
                     Text("Paste Pairing QR JSON").font(.headline)

@@ -51,12 +51,40 @@ public final class SignalingClient: NSObject, URLSessionDelegate, URLSessionWebS
                 "role": "mobile",
                 "clientName": UIDevice.current.name,
                 "platform": "ios",
-                "appVersion": "0.6.0",
+                "appVersion": "0.7.0",
                 "capabilities": ["mode_a", "mode_b", "h264"]
             ])
             self.sendEnvelope(type: "pair_request", payload: [
                 "pcId": pcId,
                 "token": token,
+                "deviceName": UIDevice.current.name,
+                "platform": "ios",
+                "mobilePubKey": self.identity.publicKeySpkiBase64,
+                "keyAlg": "ECDSA_P256",
+                "nonceC": Self.randomNonce()
+            ])
+        }
+    }
+
+    public func pairWithPin(pc: DiscoveredPc, pin: String) {
+        guard let firstUrl = pc.lanUrls.first else {
+            onEvent(.error(code: "NO_URL", message: "Discovered PC has no LAN URL"))
+            return
+        }
+        pendingQrUrls = pc.lanUrls
+        pinnedFingerprint = pc.certFp
+        connectPinned(urlString: firstUrl) { [weak self] in
+            guard let self else { return }
+            self.sendEnvelope(type: "hello", payload: [
+                "role": "mobile",
+                "clientName": UIDevice.current.name,
+                "platform": "ios",
+                "appVersion": "0.7.0",
+                "capabilities": ["mode_a", "mode_b", "h264"]
+            ])
+            self.sendEnvelope(type: "pair_request", payload: [
+                "pcId": pc.pcId,
+                "token": pin.trimmingCharacters(in: .whitespacesAndNewlines),
                 "deviceName": UIDevice.current.name,
                 "platform": "ios",
                 "mobilePubKey": self.identity.publicKeySpkiBase64,

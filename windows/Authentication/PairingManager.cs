@@ -46,9 +46,12 @@ public sealed class PairingManager
     private readonly Func<DateTimeOffset> _clock;
     private readonly object _lock = new();
     private string? _activeToken;
+    private string? _activePin;
     private DateTimeOffset _activeTokenExp;
     private int _failedAttempts;
     private bool _tokenConsumed;
+
+    public string? ActivePin { get { lock (_lock) return _activePin; } }
 
     public PairingManager(TrustStore trustStore, Func<DateTimeOffset>? clock = null)
     {
@@ -62,6 +65,7 @@ public sealed class PairingManager
         {
             var tokenBytes = RandomNumberGenerator.GetBytes(32);
             _activeToken = Base64UrlEncode(tokenBytes);
+            _activePin = RandomNumberGenerator.GetInt32(100_000, 1_000_000).ToString("D6");
             _activeTokenExp = _clock().AddSeconds(TokenTtlSeconds);
             _failedAttempts = 0;
             _tokenConsumed = false;
@@ -106,14 +110,18 @@ public sealed class PairingManager
                 return (PairValidationStatus.TokenExpired, null);
             }
 
-            var expected = Encoding.UTF8.GetBytes(_activeToken);
-            var actual = Encoding.UTF8.GetBytes(token);
-            if (expected.Length != actual.Length || !CryptographicOperations.FixedTimeEquals(expected, actual))
+            var expectedToken = Encoding.UTF8.GetBytes(_activeToken);
+            var expectedPin = Encoding.UTF8.GetBytes(_activePin ?? string.Empty);
+            var actual = Encoding.UTF8.GetBytes(token.Trim());
+            bool tokenMatch = expectedToken.Length == actual.Length && CryptographicOperations.FixedTimeEquals(expectedToken, actual);
+            bool pinMatch = expectedPin.Length == 6 && actual.Length == 6 && CryptographicOperations.FixedTimeEquals(expectedPin, actual);
+            if (!tokenMatch && !pinMatch)
             {
                 _failedAttempts++;
                 if (_failedAttempts >= MaxFailedAttempts)
                 {
                     _activeToken = null;
+                    _activePin = null;
                     return (PairValidationStatus.LockedOut, null);
                 }
                 return (PairValidationStatus.TokenInvalid, null);
