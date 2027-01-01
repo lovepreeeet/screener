@@ -50,8 +50,10 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 [Run]
 Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing Microsoft Visual C++ Runtime (for any PC)..."; Flags: waituntilterminated
 Filename: "pnputil.exe"; Parameters: "/add-driver ""C:\VirtualDisplayDriver\MttVDD.inf"" /install"; Flags: runhidden waituntilterminated; Tasks: vdd; StatusMsg: "Staging signed Virtual Display Driver (MttVDD)..."
-Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""PC-Touch LAN WSS"" dir=in action=allow protocol=TCP localport=41952 profile=private"; Flags: runhidden; Tasks: firewall; StatusMsg: "Adding Windows Firewall rule (TCP 41952)..."
-Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""PC-Touch LAN Discovery"" dir=in action=allow protocol=UDP localport=41953 profile=private"; Flags: runhidden; Tasks: firewall; StatusMsg: "Adding Windows Firewall rule (UDP 41953)..."
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""PC-Touch LAN WSS"""; Flags: runhidden; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""PC-Touch LAN Discovery"""; Flags: runhidden; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""PC-Touch LAN WSS"" dir=in action=allow protocol=TCP localport=41952 remoteip=localsubnet profile=private,public"; Flags: runhidden; Tasks: firewall; StatusMsg: "Adding Windows Firewall rule (TCP 41952, local subnet only)..."
+Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""PC-Touch LAN Discovery"" dir=in action=allow protocol=UDP localport=41953 remoteip=localsubnet profile=private,public"; Flags: runhidden; Tasks: firewall; StatusMsg: "Adding Windows Firewall rule (UDP 41953, local subnet only)..."
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]

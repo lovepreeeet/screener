@@ -63,8 +63,7 @@ public partial class MainWindow : Window
     private void GenerateQr()
     {
         _currentPayload = _pairing.CreateQrSession(_server.GetLanWssUrls());
-        var lanBase = _server.GetLanBrowserUrls().FirstOrDefault(u => !u.Contains("192.168.56."))
-            ?? _server.GetLanBrowserUrls().FirstOrDefault()
+        var lanBase = _server.GetLanBrowserUrls().FirstOrDefault()
             ?? $"https://127.0.0.1:{_server.Port}/";
         _currentBrowserUrl = $"{lanBase}#pair={Uri.EscapeDataString(_currentPayload.Token)}&pcId={Uri.EscapeDataString(_currentPayload.PcId)}";
         BrowserUrlText.Text = lanBase;

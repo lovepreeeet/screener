@@ -32,24 +32,44 @@ public sealed class LanDiscoveryService : IDisposable
 
     public static List<string> GetLanIpAddresses()
     {
-        var results = new List<string>();
+        var candidates = new List<(int Priority, string Ip)>();
         foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
         {
             if (ni.OperationalStatus != OperationalStatus.Up) continue;
             if (ni.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) continue;
-            // De-prioritize Docker/Hyper-V/VirtualBox host-only adapters
-            var name = ni.Name.ToLowerInvariant();
-            if (name.Contains("vethernet") || name.Contains("docker") || name.Contains("wsl")) continue;
 
-            foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+            var label = $"{ni.Name} {ni.Description}".ToLowerInvariant();
+            if (label.Contains("vethernet") || label.Contains("docker") || label.Contains("wsl") ||
+                label.Contains("virtualbox") || label.Contains("host-only") || label.Contains("vmware") ||
+                label.Contains("hyper-v") || label.Contains("loopback") || label.Contains("npcap") ||
+                label.Contains("bluetooth"))
+            {
+                continue;
+            }
+
+            var ipProps = ni.GetIPProperties();
+            bool hasGateway = ipProps.GatewayAddresses.Any(g =>
+                g.Address.AddressFamily == AddressFamily.InterNetwork &&
+                !g.Address.Equals(IPAddress.Any));
+
+            foreach (var ua in ipProps.UnicastAddresses)
             {
                 if (ua.Address.AddressFamily != AddressFamily.InterNetwork) continue;
                 var ip = ua.Address.ToString();
-                if (ip.StartsWith("127.") || ip.StartsWith("169.254.")) continue;
-                results.Add(ip);
+                if (ip.StartsWith("127.") || ip.StartsWith("169.254.") || ip.StartsWith("192.168.56.")) continue;
+
+                // Prioritize: Wi-Fi with gateway (0) > Ethernet with gateway (1) > other (2)
+                int priority = hasGateway
+                    ? (ni.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? 0 : 1)
+                    : 2;
+                candidates.Add((priority, ip));
             }
         }
-        return results;
+        return candidates
+            .OrderBy(c => c.Priority)
+            .Select(c => c.Ip)
+            .Distinct()
+            .ToList();
     }
 
     public void Start()
